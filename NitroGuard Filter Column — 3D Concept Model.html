@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NitroGuard Filter Column — 3D Concept Model</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#1d2733;--muted:#5b6876;--line:#dde3ea;--bg:#eef2f5;--blue:#2f9bff;--orange:#ff7a1a}
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%}
+  body{font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:var(--bg);color:var(--ink);font-size:13.5px;line-height:1.45}
+  #app{display:flex;height:100vh}
+  #panel{width:370px;flex:none;overflow:auto;background:#fff;border-right:1px solid var(--line);padding:18px 18px 28px}
+  #stage{flex:1;position:relative;min-width:0}
+  canvas{display:block;width:100%;height:100%;cursor:grab}
+  canvas:active{cursor:grabbing}
+  h1{font-size:17px;margin:0 0 4px;letter-spacing:-.01em}
+  .sub{color:var(--muted);margin:0 0 12px}
+  .warn{background:#fff7e8;border:1px solid #f4d9a6;border-radius:8px;padding:8px 10px;font-size:12px;color:#6b4a12;margin-bottom:14px}
+  h2{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin:18px 0 8px}
+  .controls{display:flex;flex-wrap:wrap;gap:6px}
+  .tog{border:1px solid var(--line);background:#f7f9fb;border-radius:999px;padding:5px 11px;font:inherit;font-size:12px;font-weight:600;color:var(--ink);cursor:pointer}
+  .tog.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .slider{margin-top:12px}
+  .slider label{display:flex;justify-content:space-between;font-weight:600;font-size:12.5px}
+  input[type=range]{width:100%;accent-color:var(--ink)}
+  .status{border-radius:10px;padding:10px 12px;margin-top:8px;border:1px solid var(--line)}
+  .status .row{display:flex;justify-content:space-between;font-size:12.5px;padding:1px 0}
+  .status .row b{font-variant-numeric:tabular-nums}
+  .status .msg{margin-top:6px;font-weight:600;font-size:12.5px}
+  .s-green{background:#ecfdf3;border-color:#bce9cf}.s-green .msg{color:#13703d}
+  .s-amber{background:#fff8e6;border-color:#f3dc9b}.s-amber .msg{color:#8a5a00}
+  .s-red{background:#fff0f0;border-color:#f3c0c0}.s-red .msg{color:#a12020}
+  .fine{font-size:11px;color:var(--muted);margin-top:6px}
+  .legend{display:grid;grid-template-columns:1fr 1fr;gap:5px 10px;font-size:12px}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:11px;height:11px;border-radius:50%;flex:none}
+  .sq{width:11px;height:11px;border-radius:2px;flex:none}
+  .parts{display:flex;flex-direction:column;gap:3px}
+  .pbtn{display:flex;align-items:center;gap:8px;text-align:left;border:1px solid transparent;background:none;border-radius:7px;padding:5px 7px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+  .pbtn:hover{background:#f3f6f9}
+  .pbtn.on{background:#eef3ff;border-color:#c9d7f5;font-weight:600}
+  .pbtn i{font-style:normal;color:var(--muted);font-size:11px;width:16px;text-align:right}
+  #detail{background:#f7f9fb;border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-top:10px}
+  #detail h3{margin:0 0 6px;font-size:14px}
+  #detail p{margin:5px 0}
+  #detail .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--muted);font-weight:700;display:block;margin-top:7px}
+  table.nums{width:100%;border-collapse:collapse;font-size:12px}
+  table.nums td{padding:3px 0;border-bottom:1px solid #eef1f4}
+  table.nums td:last-child{text-align:right;font-weight:600;font-variant-numeric:tabular-nums}
+  #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .lbl{position:absolute;transform:translate(-50%,-50%);background:rgba(255,255,255,.93);border:1px solid #cdd6df;border-radius:999px;padding:2px 8px;font-size:11px;font-weight:600;white-space:nowrap;pointer-events:auto;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.08)}
+  .lbl.sel{background:var(--ink);color:#fff;border-color:var(--ink)}
+  #hint{position:absolute;left:12px;bottom:10px;font-size:11.5px;color:var(--muted);background:rgba(255,255,255,.8);padding:4px 9px;border-radius:999px;pointer-events:none}
+  #err{position:absolute;inset:0;display:none;align-items:center;justify-content:center;text-align:center;padding:30px;color:var(--muted)}
+  @media (max-width:820px){
+    #app{flex-direction:column-reverse;height:auto}
+    #stage{height:62vh;flex:none}
+    #panel{width:100%;border-right:0;border-top:1px solid var(--line)}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="panel">
+    <h1>NitroGuard filter column</h1>
+    <p class="sub">3D concept model: composition, assembly, water path and how the parts work together.</p>
+    <div class="warn">This is a concept design for discussion. Dimensions and materials are proposals until our column tests set them. Nobody drinks water from a prototype until certified-lab testing confirms it is safe.</div>
+
+    <h2>View</h2>
+    <div class="controls">
+      <button class="tog on" id="tCut">Cutaway</button>
+      <button class="tog on" id="tFlow">Water flow</button>
+      <button class="tog on" id="tLbl">Labels</button>
+      <button class="tog" id="tExp">Explode layers</button>
+    </div>
+
+    <div class="slider">
+      <label><span>Filter use (share of media capacity spent)</span><span id="ageVal">20%</span></label>
+      <input type="range" id="age" min="0" max="100" value="20">
+    </div>
+    <div class="status s-green" id="statusBox">
+      <div class="row"><span>Well water in (assumed)</span><b>20.0 mg/L NO₃-N</b></div>
+      <div class="row"><span>Sentinel port (75% height)</span><b id="sentVal">0.0 mg/L</b></div>
+      <div class="row"><span>Outlet</span><b id="outVal">0.0 mg/L</b></div>
+      <div class="msg" id="statusMsg">Treating normally.</div>
+      <div class="fine">Illustrative model, not measured data. Target at the outlet: 5 mg/L NO₃-N or less (legal limit 10).</div>
+    </div>
+
+    <h2>Legend</h2>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--orange)"></i>Nitrate-rich water</span>
+      <span><i class="dot" style="background:var(--blue)"></i>Treated water</span>
+      <span><i class="sq" style="background:#2b2b2e"></i>Fresh biochar</span>
+      <span><i class="sq" style="background:#8a4b2a"></i>Nitrate-loaded biochar</span>
+    </div>
+
+    <h2>Parts (in the order water meets them)</h2>
+    <div class="parts" id="partList"></div>
+    <div id="detail"></div>
+
+    <h2>Key design numbers (proposed)</h2>
+    <table class="nums">
+      <tr><td>Column</td><td>4-in PVC, ~90 cm tall</td></tr>
+      <tr><td>Media bed volume (π × 5.1² × 70 cm)</td><td>≈ 5.7 L</td></tr>
+      <tr><td>Flow, set by restrictor</td><td>≈ 0.25 L/min</td></tr>
+      <tr><td>Empty-bed contact time = bed ÷ flow</td><td>≈ 23 min</td></tr>
+      <tr><td>Water treated</td><td>Drinking + cooking only</td></tr>
+    </table>
+    <p class="fine">Capacity (liters treated per fill) is unknown until column tests. Slower flow or a taller bed raises contact time.</p>
+  </aside>
+
+  <main id="stage">
+    <canvas id="c"></canvas>
+    <div id="labels"></div>
+    <div id="hint">Drag to rotate · scroll or pinch to zoom · click a part</div>
+    <div id="err">The 3D view needs WebGL, which this browser could not start.</div>
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+(function(){
+'use strict';
+
+/* ---------- Part descriptions ---------- */
+const PARTS = {
+  inlet:{name:'Shutoff valve + flow restrictor',
+    src:'Brass or PVC ball valve and an inline flow restrictor, from a hardware store.',
+    role:'Lets the household shut the filter off and caps flow at about 0.25 L/min. Slow flow gives the water about 23 minutes in contact with the media, which is the time nitrate needs to reach the binding sites and stick.',
+    link:'Sets the contact time for everything downstream. Opening it wider treats water faster but lets nitrate break through sooner.'},
+  prefilter:{name:'Sediment pre-filter',
+    src:'Standard 10-inch filter housing with a 5 µm polypropylene sediment cartridge.',
+    role:'Water flows in from outside the cartridge, through it, then up the center core and out. Sand, silt and rust stay behind in the cartridge.',
+    link:'Protects the biochar. Silt would coat the binding sites and clog the bed, which cuts capacity and makes water channel through. Swap the cartridge when it turns brown or flow drops.'},
+  tubing:{name:'Tubing',
+    src:'Clear food-grade vinyl tubing and barbed fittings.',
+    role:'Connects the stages.',
+    link:'Clear tubing lets the family see water moving and spot a clog or air bubble.'},
+  bottomCap:{name:'Bottom cap + inlet',
+    src:'Threaded 4-inch PVC cap with a hose barb.',
+    role:'Water enters the column here, at the bottom. The cap unscrews so the media can be emptied and refilled.',
+    link:'Feeds the distributor plate directly above it.'},
+  support:{name:'Flow distributor + gravel',
+    src:'Perforated PVC disc with a 3–4 cm layer of washed pea gravel on top.',
+    role:'Spreads incoming water evenly across the full width of the column and holds the media bed up.',
+    link:'Without even spreading, water would race up one side of the column (channeling) and skip most of the media, so nitrate would break through early.'},
+  screens:{name:'Mesh screens (3)',
+    src:'Stainless-steel or nylon mesh discs cut to the pipe’s inside diameter.',
+    role:'Keep gravel, biochar and sand as separate layers.',
+    link:'The top two screens stop the bed from lifting while water flows upward through it.'},
+  bed:{name:'Modified biochar media bed',
+    src:'Almond, walnut or pistachio shells (Central Valley farm waste), heated into biochar, then soaked in an iron/magnesium salt solution and dried.',
+    role:'This is the stage that removes nitrate. The iron and magnesium give the char positively charged surface sites, and negatively charged nitrate ions are held there by electrostatic attraction. Sulfate and chloride in the well water compete for the same sites.',
+    link:'The sites fill from the bottom up, so a “nitrate front” climbs the bed over time. Below the front the media is used up; treatment happens in a band just above it. Move the Filter use slider to watch the front rise.'},
+  sentinel:{name:'Sentinel sample port',
+    src:'Small ball valve tapped into the column wall at 75% of the bed’s height.',
+    role:'An early-warning test point. A strip test here detects nitrate before it reaches the outlet.',
+    link:'When the sentinel first shows nitrate, the top quarter of the bed is still cleaning the water, so the outlet stays safe for a while. The NitroGuard app logs this reading and schedules the media swap before the outlet fails.'},
+  sand:{name:'Polishing sand layer',
+    src:'Washed fine sand, held between two mesh screens.',
+    role:'Catches loose biochar dust and fine particles before water leaves the column.',
+    link:'Sand does not remove dissolved metals. Any iron or magnesium leaching from the media has to be measured in testing, not assumed away.'},
+  topCap:{name:'Top cap + outlet',
+    src:'Threaded 4-inch PVC cap with an outlet barb at the highest point.',
+    role:'Water flows upward and leaves at the top. Upflow pushes trapped air out and keeps the whole bed wet.',
+    link:'Air pockets would leave dry, unused media and shorten the filter’s life.'},
+  shell:{name:'Column body',
+    src:'4-inch PVC pipe rated for drinking water (NSF/ANSI 61), or clear acrylic for a demonstration build.',
+    role:'Holds the layers in a tall, narrow column.',
+    link:'A tall column gives the treatment band room to sit fully inside the bed. Column height and flow rate together set the contact time.'},
+  meter:{name:'Flow meter',
+    src:'Inline mechanical water meter with a running liter total.',
+    role:'Counts the liters treated.',
+    link:'Liters treated × the household’s last nitrate reading = nitrate captured so far. The app compares that with the media’s measured capacity to predict when to swap.'},
+  jug:{name:'Storage jug',
+    src:'Food-grade container with a spigot.',
+    role:'Stores treated water for drinking and cooking.',
+    link:'Only this water is treated; showers and laundry use the untreated line. That way the media spends its capacity only on the ~10 L a day people drink and cook with.'}
+};
+const ORDER=['inlet','prefilter','tubing','bottomCap','support','screens','bed','sentinel','sand','topCap','shell','meter','jug'];
+
+/* ---------- Renderer / scene ---------- */
+const stage=document.getElementById('stage'), canvas=document.getElementById('c');
+let renderer;
+try{ renderer=new THREE.WebGLRenderer({canvas,antialias:true}); }
+catch(e){ document.getElementById('err').style.display='flex'; return; }
+renderer.setPixelRatio(Math.min(2,window.devicePixelRatio||1));
+renderer.localClippingEnabled=true;
+renderer.outputEncoding=THREE.sRGBEncoding;
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color('#eef2f5');
+const camera=new THREE.PerspectiveCamera(38,1,0.5,3000);
+camera.position.set(80,92,205);
+const controls=new THREE.OrbitControls(camera,canvas);
+controls.target.set(-3,44,0);
+controls.enableDamping=true; controls.dampingFactor=0.08;
+controls.minDistance=35; controls.maxDistance=450;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x9aa8b6,0.85));
+const d1=new THREE.DirectionalLight(0xffffff,0.75); d1.position.set(60,140,110); scene.add(d1);
+const d2=new THREE.DirectionalLight(0xffffff,0.3); d2.position.set(-90,50,-60); scene.add(d2);
+const grid=new THREE.GridHelper(280,28,0xc8d1da,0xdde3ea); grid.position.y=-0.7; scene.add(grid);
+
+/* ---------- Helpers ---------- */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const clipPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),0); // keeps z <= 0 (back half)
+const clipMats=[], sectionObjs=[];
+function M(color,o){ return new THREE.MeshStandardMaterial(Object.assign({color,roughness:0.75,metalness:0},o||{})); }
+function CM(color,o){ const m=M(color,Object.assign({side:THREE.DoubleSide},o||{})); m.clippingPlanes=[clipPlane]; clipMats.push(m); return m; }
+const parts={}, pickables=[], explodeGroups=[];
+function P(id){ return parts[id]||(parts[id]={id,meshes:[],groups:[]}); }
+function grp(id,dy){ const g=new THREE.Group(); g.userData.dy=dy||0; scene.add(g); P(id).groups.push(g); if(dy) explodeGroups.push(g); return g; }
+function reg(m,id,o){ o=o||{}; m.userData.part=id; if(!o.noHL) P(id).meshes.push(m); pickables.push(m); if(o.section){ sectionObjs.push(m); } }
+function add(g,id,geo,mat,x,y,z,o){ o=o||{}; const m=new THREE.Mesh(geo,mat); m.position.set(x||0,y||0,z||0);
+  if(o.rx) m.rotation.x=o.rx; if(o.ry) m.rotation.y=o.ry; if(o.rz) m.rotation.z=o.rz; g.add(m); reg(m,id,o); return m; }
+function sec(g,id,w,h,y,color){ return add(g,id,new THREE.PlaneGeometry(w,h),M(color,{side:THREE.DoubleSide,roughness:1}),0,y,0.02,{section:true}); }
+
+const R_IN=5.05, R_SH=5.6, BED0=8.25, BED1=78.25, SENT_Y=BED0+0.75*(BED1-BED0);
+
+/* ---------- Column body ---------- */
+const gShell=grp('shell',0);
+const shellMat=CM('#d3d9e0',{roughness:0.5});
+add(gShell,'shell',new THREE.CylinderGeometry(R_SH,R_SH,84,72,1,true),shellMat,0,45,0);
+const edgeMat=M('#aeb6c0');
+add(gShell,'shell',new THREE.BoxGeometry(0.55,84,0.25),edgeMat,-5.33,45,0,{section:true});
+add(gShell,'shell',new THREE.BoxGeometry(0.55,84,0.25),edgeMat, 5.33,45,0,{section:true});
+
+/* ---------- Bottom cap ---------- */
+const gBot=grp('bottomCap',-14);
+add(gBot,'bottomCap',new THREE.CylinderGeometry(6.2,6.2,4,56,1,true),CM('#bfc6ce'),0,1.5,0);
+add(gBot,'bottomCap',new THREE.CircleGeometry(6.2,56),CM('#bfc6ce'),0,-0.5,0,{rx:-Math.PI/2});
+add(gBot,'bottomCap',new THREE.CylinderGeometry(0.9,0.9,4.6,18),M('#bfc6ce'),-7.6,2,0,{rz:Math.PI/2});
+
+/* ---------- Distributor + gravel ---------- */
+const gSup=grp('support',-7);
+add(gSup,'support',new THREE.CylinderGeometry(R_IN,R_IN,0.6,56),CM('#f3f5f7'),0,4.3,0);
+sec(gSup,'support',10.1,0.6,4.3,'#f3f5f7');
+for(let i=0;i<7;i++){ // holes on the cut edge of the plate
+  add(gSup,'support',new THREE.PlaneGeometry(0.45,0.62),M('#5b6876',{side:THREE.DoubleSide}),-4.2+i*1.4,4.3,0.04,{section:true});
+}
+sec(gSup,'support',10.1,3.6,6.4,'#a7b0b9');
+{
+  const N=120, gm=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.72,1),M('#ffffff',{roughness:0.9}),N);
+  const o=new THREE.Object3D(), c=new THREE.Color();
+  for(let i=0;i<N;i++){
+    const a=Math.random()*Math.PI*2, r=Math.sqrt(Math.random())*4.3;
+    o.position.set(r*Math.cos(a),4.9+Math.random()*3.0,Math.min(r*Math.sin(a),0.45));
+    o.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+    const s=0.75+Math.random()*0.5; o.scale.set(s,s*0.85,s); o.updateMatrix(); gm.setMatrixAt(i,o.matrix);
+    c.setHSL(0.58,0.05,0.55+Math.random()*0.2); gm.setColorAt(i,c);
+  }
+  gSup.add(gm); reg(gm,'support',{section:true});
+}
+
+/* ---------- Screens ---------- */
+[[8.1,-2.5],[78.38,3.5],[84.15,10]].forEach(([y,dy])=>{
+  const g=grp('screens',dy);
+  add(g,'screens',new THREE.CylinderGeometry(R_IN,R_IN,0.22,56),CM('#8a939c',{metalness:0.6,roughness:0.35}),0,y,0);
+  sec(g,'screens',10.1,0.22,y,'#6d7680');
+});
+
+/* ---------- Biochar bed ---------- */
+const gBed=grp('bed',0);
+const NS=35, SHt=(BED1-BED0)/NS, slices=[];
+for(let i=0;i<NS;i++){
+  const yc=BED0+SHt*(i+0.5);
+  const mat=CM('#2b2b2e',{roughness:0.95});
+  add(gBed,'bed',new THREE.CylinderGeometry(R_IN,R_IN,SHt,48,1,true),mat,0,yc,0);
+  const sp=sec(gBed,'bed',10.1,SHt+0.02,yc,'#2b2b2e');
+  slices.push({yc,mat,sm:sp.material});
+}
+const GN=760, granY=new Float32Array(GN), granJ=new Float32Array(GN);
+const gran=new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.42,0),M('#ffffff',{roughness:1,flatShading:true}),GN);
+{
+  const o=new THREE.Object3D(), c=new THREE.Color('#2b2b2e');
+  for(let i=0;i<GN;i++){
+    const y=BED0+0.35+Math.random()*(BED1-BED0-0.7);
+    o.position.set(-4.75+Math.random()*9.5,y,0.03+Math.random()*0.28);
+    o.rotation.set(Math.random()*3,Math.random()*3,Math.random()*3);
+    const s=0.6+Math.random()*0.7; o.scale.set(s,s*0.8,s); o.updateMatrix(); gran.setMatrixAt(i,o.matrix);
+    granY[i]=y; granJ[i]=(Math.random()-0.5)*0.12; gran.setColorAt(i,c);
+  }
+  gBed.add(gran); reg(gran,'bed',{section:true});
+}
+
+/* ---------- Sentinel port ---------- */
+const gSen=grp('sentinel',0);
+add(gSen,'sentinel',new THREE.CylinderGeometry(0.55,0.55,4.4,16),M('#bfc6ce'),7.6,SENT_Y,0,{rz:Math.PI/2});
+add(gSen,'sentinel',new THREE.BoxGeometry(1.7,1.7,1.7),M('#c8a24a',{metalness:0.5,roughness:0.4}),10.2,SENT_Y,0);
+add(gSen,'sentinel',new THREE.BoxGeometry(0.4,2.6,0.4),M('#d93b3b'),10.2,SENT_Y+2.1,0);
+const sentLight=add(gSen,'sentinel',new THREE.SphereGeometry(1.05,20,14),M('#22c55e',{emissive:'#22c55e',emissiveIntensity:0.6}),12.6,SENT_Y,0,{noHL:true});
+add(gSen,'sentinel',new THREE.BoxGeometry(10.1,0.16,0.04),M('#7fe3ff',{emissive:'#38bdf8',emissiveIntensity:0.5}),0,SENT_Y,0.36,{section:true});
+
+/* ---------- Sand ---------- */
+const gSand=grp('sand',6.5);
+add(gSand,'sand',new THREE.CylinderGeometry(R_IN,R_IN,5.5,56,1,true),CM('#d8c49a',{roughness:1}),0,81.25,0);
+sec(gSand,'sand',10.1,5.5,81.25,'#d8c49a');
+{
+  const N=260, sm=new THREE.InstancedMesh(new THREE.SphereGeometry(0.16,6,4),M('#ffffff',{roughness:1}),N);
+  const o=new THREE.Object3D(), c=new THREE.Color();
+  for(let i=0;i<N;i++){ o.position.set(-4.8+Math.random()*9.6,78.7+Math.random()*5.1,0.05+Math.random()*0.1); o.updateMatrix(); sm.setMatrixAt(i,o.matrix);
+    c.setHSL(0.11,0.35,0.5+Math.random()*0.3); sm.setColorAt(i,c); }
+  gSand.add(sm); reg(sm,'sand',{section:true});
+}
+
+/* ---------- Top cap ---------- */
+const gTop=grp('topCap',16);
+add(gTop,'topCap',new THREE.CylinderGeometry(6.2,6.2,4,56,1,true),CM('#bfc6ce'),0,88.5,0);
+add(gTop,'topCap',new THREE.CircleGeometry(6.2,56),CM('#bfc6ce'),0,90.5,0,{rx:Math.PI/2});
+add(gTop,'topCap',new THREE.CylinderGeometry(0.9,0.9,4.6,18),M('#bfc6ce'),7.6,88.5,0,{rz:Math.PI/2});
+
+/* ---------- Pre-filter ---------- */
+const gPre=grp('prefilter',0);
+add(gPre,'prefilter',new THREE.CylinderGeometry(5.5,5.5,26,48),M('#8fc7ff',{transparent:true,opacity:0.32,depthWrite:false,roughness:0.15}),-35,33,0);
+add(gPre,'prefilter',new THREE.CylinderGeometry(3.6,3.6,23,24),M('#f3efe4',{roughness:1,flatShading:true}),-35,34,0);
+add(gPre,'prefilter',new THREE.BoxGeometry(13,4,13),M('#cdd4db'),-35,48,0);
+add(gPre,'prefilter',new THREE.CylinderGeometry(0.95,0.95,2,16),M('#cdd4db'),-41,51,0);
+add(gPre,'prefilter',new THREE.CylinderGeometry(0.95,0.95,2,16),M('#cdd4db'),-29,51,0);
+
+/* ---------- Inlet valve + restrictor ---------- */
+const gIn=grp('inlet',0);
+add(gIn,'inlet',new THREE.CylinderGeometry(1.5,1.5,4.2,20),M('#c8a24a',{metalness:0.5,roughness:0.4}),-60,60,0,{rz:Math.PI/2});
+add(gIn,'inlet',new THREE.BoxGeometry(6,0.6,1),M('#d93b3b'),-60,62.1,0);
+add(gIn,'inlet',new THREE.CylinderGeometry(1.15,1.15,3.2,18),M('#5a7ea8',{roughness:0.5}),-51,60,0,{rz:Math.PI/2});
+
+/* ---------- Tubing ---------- */
+const hose1=new THREE.CatmullRomCurve3([V(-86,60,0),V(-64,60,0),V(-51,60,0),V(-45,59.4,0),V(-41.6,56.5,0),V(-41,52,0)]);
+const hose2=new THREE.CatmullRomCurve3([V(-29,52,0),V(-29,55.2,0),V(-25,57.2,0),V(-19.6,52.5,0),V(-18,46,0),V(-18,8,0),V(-16.2,3.2,0),V(-12.5,2,0),V(-9.9,2,0)]);
+const hose3=new THREE.CatmullRomCurve3([V(9.9,88.5,0),V(18,88.5,0),V(24.4,86.2,0),V(26,80,0),V(26,50,0)]);
+const hose4=new THREE.CatmullRomCurve3([V(26,43,0),V(26,39.6,0),V(29,36.6,0),V(42,36,0),V(51,34,0),V(55,30.6,0),V(55,27.5,0)]);
+const gTube=grp('tubing',0);
+[hose1,hose2,hose3,hose4].forEach(c=>add(gTube,'tubing',new THREE.TubeGeometry(c,160,0.68,12,false),M('#e6f4ff',{transparent:true,opacity:0.33,depthWrite:false,roughness:0.15})));
+
+/* ---------- Flow meter ---------- */
+const gMet=grp('meter',0);
+add(gMet,'meter',new THREE.CylinderGeometry(2.6,2.6,7,28),M('#c8a24a',{metalness:0.5,roughness:0.4}),26,46.5,0);
+add(gMet,'meter',new THREE.CylinderGeometry(2.15,2.15,0.3,32),M('#fbfbf7'),26,46.5,2.75,{rx:Math.PI/2});
+const needlePivot=new THREE.Group(); needlePivot.position.set(26,46.5,2.95); gMet.add(needlePivot);
+add(needlePivot,'meter',new THREE.BoxGeometry(0.22,1.7,0.08),M('#d93b3b'),0,0.8,0);
+
+/* ---------- Storage jug ---------- */
+const gJug=grp('jug',0);
+add(gJug,'jug',new THREE.BoxGeometry(18,26,14),M('#d4ebff',{transparent:true,opacity:0.28,depthWrite:false,roughness:0.1}),55,13,0);
+add(gJug,'jug',new THREE.BoxGeometry(17,13,13),M('#2f9bff',{transparent:true,opacity:0.38,depthWrite:false,roughness:0.1}),55,7,0);
+add(gJug,'jug',new THREE.CylinderGeometry(3,3,1.6,28),M('#f6f7f9'),55,26.6,0);
+add(gJug,'jug',new THREE.CylinderGeometry(0.8,0.8,3.4,16),M('#3b4652'),55,4,8.3,{rx:Math.PI/2});
+add(gJug,'jug',new THREE.BoxGeometry(1.2,1.6,1.2),M('#3b4652'),55,5.4,9.6);
+
+/* ---------- Water particles ---------- */
+function curveSeg(c,sp){ const L=c.getLength(); return {len:L,sp:sp||1,at:(u,out)=>out.copy(c.getPointAt(Math.min(1,Math.max(0,u))))}; }
+function lineSeg(a,b,sp){ return {len:a.distanceTo(b),sp:sp||1,at:(u,out)=>out.copy(a).lerp(b,u)}; }
+function poly(pts,sp){ const s=[]; for(let i=0;i<pts.length-1;i++) s.push(lineSeg(pts[i],pts[i+1],sp)); return s; }
+const preSegs=poly([V(-41,52,0.3),V(-41,47.5,0.3),V(-39.7,45,0.6),V(-39.7,22.6,0.6),V(-35,21.5,0.6),V(-35,46,0.6),V(-30.4,47.6,0.3),V(-29,52,0.3)],0.8);
+const sA=curveSeg(hose1), sB=curveSeg(hose2), sC=curveSeg(hose3), sD=curveSeg(hose4);
+const meterSeg=lineSeg(V(26,50,0),V(26,43,0),0.7), endSeg=lineSeg(V(55,27.5,0),V(55,16,0),0.8);
+const NP=260, particles=[];
+for(let i=0;i<NP;i++){
+  const ox=-4.4+Math.random()*8.8, oz=0.45+Math.random()*0.9;
+  const segs=[sA,...preSegs,sB,lineSeg(V(-9.9,2,0),V(-5,2,0)),lineSeg(V(-5,2,0),V(ox,4.7,oz)),
+    lineSeg(V(ox,4.7,oz),V(ox,86.3,oz),0.42),lineSeg(V(ox,86.3,oz),V(5,88.5,0)),lineSeg(V(5,88.5,0),V(9.9,88.5,0)),
+    sC,meterSeg,sD,endSeg];
+  const colIdx=1+preSegs.length+1+2; // the vertical in-column segment
+  const cum=[0]; let T=0; segs.forEach(s=>{ T+=s.len/s.sp; cum.push(T); });
+  particles.push({segs,cum,T,colIdx,s:Math.random()*T});
+}
+const pPos=new Float32Array(NP*3), pCol=new Float32Array(NP*3);
+const pGeo=new THREE.BufferGeometry();
+pGeo.setAttribute('position',new THREE.BufferAttribute(pPos,3));
+pGeo.setAttribute('color',new THREE.BufferAttribute(pCol,3));
+const spr=document.createElement('canvas'); spr.width=spr.height=64;
+{ const x=spr.getContext('2d'), g=x.createRadialGradient(32,32,2,32,32,30); g.addColorStop(0,'rgba(255,255,255,1)'); g.addColorStop(0.55,'rgba(255,255,255,0.95)'); g.addColorStop(1,'rgba(255,255,255,0)'); x.fillStyle=g; x.fillRect(0,0,64,64); }
+const points=new THREE.Points(pGeo,new THREE.PointsMaterial({size:1.55,map:new THREE.CanvasTexture(spr),vertexColors:true,transparent:true,depthWrite:false,alphaTest:0.05}));
+points.renderOrder=5; scene.add(points);
+
+/* ---------- Nitrate model (illustrative) ---------- */
+const ZONE=12, C_IN=20;
+const cBlue=new THREE.Color('#2f9bff'), cOr=new THREE.Color('#ff7a1a');
+const cFresh=new THREE.Color('#2b2b2e'), cLoad=new THREE.Color('#8a4b2a');
+let age=0.2;
+function frontY(){ return BED0+age*(BED1-BED0); }
+function f(y){ const yF=frontY(); if(y<=yF) return 1; return Math.max(0,1-(y-yF)/ZONE); }
+const tmpC=new THREE.Color();
+function applyAge(){
+  slices.forEach(s=>{ tmpC.copy(cFresh).lerp(cLoad,f(s.yc)); s.mat.color.copy(tmpC); s.sm.color.copy(tmpC).multiplyScalar(1.12); });
+  for(let i=0;i<GN;i++){ tmpC.copy(cFresh).lerp(cLoad,f(granY[i])); tmpC.offsetHSL(0,0,granJ[i]); gran.setColorAt(i,tmpC); }
+  gran.instanceColor.needsUpdate=true;
+  const sc=C_IN*f(SENT_Y), oc=C_IN*f(BED1);
+  document.getElementById('sentVal').textContent=sc.toFixed(1)+' mg/L';
+  document.getElementById('outVal').textContent=oc.toFixed(1)+' mg/L';
+  const box=document.getElementById('statusBox'), msg=document.getElementById('statusMsg');
+  let st='green', col='#22c55e';
+  if(oc>5){ st='red'; col='#ef4444'; msg.textContent='Outlet is above the 5 mg/L target. Stop drinking from the filter and swap the media.'; }
+  else if(sc>1){ st='amber'; col='#f59e0b'; msg.textContent='The sentinel port detects nitrate, but the outlet is still under target. The app schedules a media swap now.'; }
+  else { msg.textContent='Treating normally. The nitrate front is still below the sentinel port.'; }
+  box.className='status s-'+st;
+  sentLight.material.color.set(col); sentLight.material.emissive.set(col);
+}
+
+/* ---------- UI: parts, selection ---------- */
+const list=document.getElementById('partList'), detail=document.getElementById('detail');
+ORDER.forEach((id,i)=>{ const b=document.createElement('button'); b.className='pbtn'; b.dataset.id=id;
+  b.innerHTML='<i>'+(i+1)+'</i><span>'+PARTS[id].name+'</span>'; b.onclick=()=>select(id); list.appendChild(b); });
+let selected=null;
+function setHL(id,on){
+  if(!id||!parts[id]) return;
+  parts[id].meshes.forEach(m=>{ const mt=m.material; if(!mt.emissive) return;
+    if(on){ if(!mt.userData.e0){ mt.userData.e0=mt.emissive.clone(); mt.userData.i0=mt.emissiveIntensity; } mt.emissive.set('#ffb000'); mt.emissiveIntensity=0.22; }
+    else if(mt.userData.e0){ mt.emissive.copy(mt.userData.e0); mt.emissiveIntensity=mt.userData.i0; } });
+}
+function select(id){
+  setHL(selected,false); selected=id; setHL(id,true);
+  const d=PARTS[id];
+  detail.innerHTML='<h3>'+d.name+'</h3><span class="k">Built from</span><p>'+d.src+'</p><span class="k">What it does</span><p>'+d.role+'</p><span class="k">How it works with the other parts</span><p>'+d.link+'</p>';
+  list.querySelectorAll('.pbtn').forEach(b=>b.classList.toggle('on',b.dataset.id===id));
+  labels.forEach(l=>l.el.classList.toggle('sel',l.id===id));
+}
+
+/* ---------- Labels ---------- */
+const LBL=[['inlet',-60,66.5,0],['prefilter',-50,36,0],['tubing',-18,28,0],['bottomCap',-13,-3,0],['support',-12,7.5,0],
+  ['bed',0,44,1],['sentinel',14.5,SENT_Y+3.6,0],['sand',-12,81.5,0],['topCap',0,95,0],['shell',11,24,0],['meter',34,47,0],['jug',68,24,0]];
+const labelLayer=document.getElementById('labels');
+const labels=LBL.map(([id,x,y,z])=>{ const el=document.createElement('div'); el.className='lbl'; el.textContent=PARTS[id].name.replace(' (3)','');
+  el.onclick=()=>select(id); labelLayer.appendChild(el); return {id,el,base:V(x,y,z),g:P(id).groups[0]}; });
+let showLabels=true;
+const pv=new THREE.Vector3();
+function updateLabels(w,h){
+  labels.forEach(l=>{
+    if(!showLabels){ l.el.style.display='none'; return; }
+    pv.copy(l.base).add(l.g.position).project(camera);
+    if(pv.z>1||pv.z<-1){ l.el.style.display='none'; return; }
+    l.el.style.display='block';
+    l.el.style.left=((pv.x+1)/2*w)+'px'; l.el.style.top=((1-pv.y)/2*h)+'px';
+  });
+}
+
+/* ---------- Toggles ---------- */
+let cutaway=true, flow=true, exploded=false, expT=0;
+function setCutaway(on){
+  cutaway=on;
+  clipMats.forEach(m=>{ m.clippingPlanes=on?[clipPlane]:[]; m.needsUpdate=true; });
+  sectionObjs.forEach(o=>o.visible=on);
+}
+function tog(id,fn){ const b=document.getElementById(id); b.onclick=()=>{ const on=!b.classList.contains('on'); b.classList.toggle('on',on); fn(on); }; }
+tog('tCut',setCutaway);
+tog('tFlow',on=>flow=on);
+tog('tLbl',on=>showLabels=on);
+tog('tExp',on=>{ exploded=on; document.getElementById('tExp').textContent=on?'Reassemble':'Explode layers'; });
+const ageIn=document.getElementById('age');
+ageIn.oninput=()=>{ age=ageIn.value/100; document.getElementById('ageVal').textContent=ageIn.value+'%'; applyAge(); };
+
+/* ---------- Picking ---------- */
+const ray=new THREE.Raycaster(), mouse=new THREE.Vector2(); let down=null;
+canvas.addEventListener('pointerdown',e=>{ down={x:e.clientX,y:e.clientY}; });
+canvas.addEventListener('pointerup',e=>{
+  if(!down) return; const moved=Math.hypot(e.clientX-down.x,e.clientY-down.y); down=null; if(moved>5) return;
+  const r=canvas.getBoundingClientRect(); mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);
+  ray.setFromCamera(mouse,camera);
+  const hits=ray.intersectObjects(pickables,false);
+  for(const h of hits){
+    const o=h.object; if(!o.visible||!o.parent.visible) continue;
+    const mt=o.material; if(mt.clippingPlanes&&mt.clippingPlanes.length&&h.point.z>0.05) continue;
+    select(o.userData.part); return;
+  }
+});
+
+/* ---------- Loop ---------- */
+function resize(){ const w=stage.clientWidth,h=stage.clientHeight; renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix(); }
+window.addEventListener('resize',resize); resize();
+applyAge(); select('bed'); setHL('bed',false);
+const clock=new THREE.Clock(), out=new THREE.Vector3();
+function loop(){
+  const dt=Math.min(0.05,clock.getDelta());
+  controls.update();
+  expT+=((exploded?1:0)-expT)*Math.min(1,dt*5);
+  const e=expT*expT*(3-2*expT);
+  explodeGroups.forEach(g=>g.position.y=g.userData.dy*e);
+  shellMat.opacity=1-0.75*e; shellMat.transparent=e>0.01; shellMat.depthWrite=e<0.01;
+  const moving=flow&&expT<0.03;
+  points.visible=moving;
+  if(moving){
+    needlePivot.rotation.z-=dt*2.2;
+    for(let i=0;i<NP;i++){
+      const p=particles[i]; p.s=(p.s+dt*22)%p.T;
+      let k=0; while(k<p.segs.length-1&&p.cum[k+1]<p.s) k++;
+      const sg=p.segs[k]; sg.at((p.s-p.cum[k])/(p.cum[k+1]-p.cum[k]),out);
+      pPos[i*3]=out.x; pPos[i*3+1]=out.y; pPos[i*3+2]=out.z;
+      let fr=1; if(k===p.colIdx) fr=f(Math.min(BED1,Math.max(BED0,out.y))); else if(k>p.colIdx) fr=f(BED1);
+      tmpC.copy(cBlue).lerp(cOr,fr); pCol[i*3]=tmpC.r; pCol[i*3+1]=tmpC.g; pCol[i*3+2]=tmpC.b;
+    }
+    pGeo.attributes.position.needsUpdate=true; pGeo.attributes.color.needsUpdate=true;
+  }
+  renderer.render(scene,camera);
+  updateLabels(stage.clientWidth,stage.clientHeight);
+  requestAnimationFrame(loop);
+}
+loop();
+})();
+</script>
+</body>
+</html>
